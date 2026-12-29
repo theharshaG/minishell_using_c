@@ -23,8 +23,18 @@ int check_command_type(char *command)
             return EXTERNAL;
         }
     }
+
+    char *special_cmd[]={"jobs","fg","bg",NULL};
+    for(int i=0;special_cmd[i];i++)
+    {
+        if(strcmp(command,special_cmd[i])==0)
+        {
+            special_fun(command);
+            break;
+        }
+    }
     
-    return NO_COMMAND;
+    //return NO_COMMAND;
     
     
 }

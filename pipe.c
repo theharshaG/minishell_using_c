@@ -1,4 +1,3 @@
-
 #include "main.h"
 
 void execute_n_pipe(char *argv[])
@@ -94,7 +93,7 @@ void execute_n_pipe(char *argv[])
             execvp(argv[arr[i]], &argv[arr[i]]);
 
             perror("execvp");
-            _exit(127);
+            _exit(1);
         }
         else
         {

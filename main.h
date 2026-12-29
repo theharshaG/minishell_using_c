@@ -13,7 +13,6 @@
 #include <sys/wait.h>
 extern char *external_commands[200];
 
-
 #define BUILTIN		1
 #define EXTERNAL	2
 #define NO_COMMAND  3
@@ -25,6 +24,13 @@ extern char *external_commands[200];
 #define ANSI_COLOR_MAGENTA "\x1b[35m"
 #define ANSI_COLOR_CYAN    "\x1b[36m"
 #define ANSI_COLOR_RESET   "\x1b[0m"
+
+struct node
+{
+    int pid;
+    char process[50];
+    struct node *link;
+}typedef Node;
 
 
 void scan_input(char *prompt, char *input_string);
@@ -39,5 +45,9 @@ void signal_handler(int sig_num);
 void extract_external_commands(char **external_commands);
 
 void execute_n_pipe(char *argv[]);
+void handler(int signum);
+void special_fun(char *command);
+void insert_first(Node **head, int pid, char *process);
+void delete_node(int pid);
 
 #endif
