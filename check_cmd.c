@@ -29,12 +29,11 @@ int check_command_type(char *command)
     {
         if(strcmp(command,special_cmd[i])==0)
         {
-            special_fun(command);
-            break;
+            return SPECIAL;
         }
     }
-    
-    //return NO_COMMAND;
+
+    return NO_COMMAND;
     
     
 }
@@ -64,7 +63,10 @@ void extract_external_commands(char **external_commands)
     {
         if(ch != '\n')
         {
-            buffer[i++] = ch;
+            if(i < (int)sizeof(buffer) - 1)
+            {
+                buffer[i++] = ch;
+            }
         }
         else
         {
@@ -74,25 +76,37 @@ void extract_external_commands(char **external_commands)
             }    
             buffer[i] = '\0';
 
-            external_commands[j] = malloc(i + 1);
-
-            strcpy(external_commands[j], buffer);
-
-            j++;
+            if(i > 0 && j < 199)
+            {
+                external_commands[j] = malloc(i + 1);
+                if(external_commands[j] != NULL)
+                {
+                    strcpy(external_commands[j], buffer);
+                    j++;
+                }
+            }
             i = 0;
         }
     }
 
     // Handle last command if file doesn't end with newline
-    if(i > 0 ) 
+    if(i > 0 && j < 199) 
     {
+        if(buffer[i-1] == '\r')
+        {
+            i--;
+        }
         buffer[i] = '\0';
 
-        external_commands[j] = malloc(i + 1);
-
-        strcpy(external_commands[j], buffer);
-
-        j++;
+        if(i > 0)
+        {
+            external_commands[j] = malloc(i + 1);
+            if(external_commands[j] != NULL)
+            {
+                strcpy(external_commands[j], buffer);
+                j++;
+            }
+        }
     }
 
     external_commands[j] = NULL;

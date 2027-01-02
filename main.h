@@ -16,6 +16,7 @@ extern char *external_commands[200];
 #define BUILTIN		1
 #define EXTERNAL	2
 #define NO_COMMAND  3
+#define SPECIAL     4
 
 #define ANSI_COLOR_RED     "\x1b[31m"
 #define ANSI_COLOR_GREEN   "\x1b[32m"
@@ -25,12 +26,13 @@ extern char *external_commands[200];
 #define ANSI_COLOR_CYAN    "\x1b[36m"
 #define ANSI_COLOR_RESET   "\x1b[0m"
 
-struct node
+typedef struct node
 {
     int pid;
     char process[50];
+    int stopped;
     struct node *link;
-}typedef Node;
+} Node;
 
 
 void scan_input(char *prompt, char *input_string);

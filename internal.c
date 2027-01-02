@@ -14,7 +14,7 @@ void execute_internal_commands(char *input_string)
         char buffer[1024];
         if (getcwd(buffer, sizeof(buffer)) != NULL)
         {
-            printf("%s\n", buffer);
+            printf(ANSI_COLOR_BLUE "%s\n" ANSI_COLOR_RESET, buffer);
         }
         else
         {
@@ -50,22 +50,24 @@ void execute_internal_commands(char *input_string)
         if (strcmp(input_string, "echo $SHELL") == 0)
         {
             char *temp = getenv("SHELL");
-            printf("%s\n", temp);
+            printf(ANSI_COLOR_CYAN "%s\n" ANSI_COLOR_RESET, temp ? temp : "");
         }
         else if (strcmp(input_string, "echo $?") == 0)
         {
             if (WIFEXITED(status))
             {
-                printf("%d\n", WEXITSTATUS(status));
+                printf("%s%d\n" ANSI_COLOR_RESET,
+                       WEXITSTATUS(status) == 0 ? ANSI_COLOR_GREEN : ANSI_COLOR_RED,
+                       WEXITSTATUS(status));
             }
             else
             {
-                printf("%d\n", status);
+                printf(ANSI_COLOR_RED "%d\n" ANSI_COLOR_RESET, status);
             }
         }
         else if (strcmp(input_string, "echo $$") == 0)
         {
-            printf("%d\n", getpid());
+            printf(ANSI_COLOR_MAGENTA "%d\n" ANSI_COLOR_RESET, getpid());
         }
         else if (input_string[4] == ' ')
         {

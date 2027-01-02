@@ -1,26 +1,27 @@
 #include "main.h"
 
 extern char promt[50];
-extern int pid;
+extern volatile sig_atomic_t pid;
 extern Node *head;
 
 void handler(int signum)
 {
-    if(pid == 0)
+    pid_t fg_pid = pid;
+    if(fg_pid == 0)
     {
-        printf("\n");
-        printf("%s", promt);
-        fflush(stdout);
+        write(STDOUT_FILENO, "\n" ANSI_COLOR_GREEN, strlen("\n" ANSI_COLOR_GREEN));
+        write(STDOUT_FILENO, promt, strlen(promt));
+        write(STDOUT_FILENO, ANSI_COLOR_RESET, strlen(ANSI_COLOR_RESET));
     }
     else
     {
         if(signum == SIGINT)
         {
-            kill(pid, SIGINT);
+            kill(fg_pid, SIGINT);
         }
         else if(signum == SIGTSTP)
         {
-            kill(pid, SIGTSTP);
+            kill(fg_pid, SIGTSTP);
         }
     }
 }
@@ -33,7 +34,10 @@ void insert_first(Node **head, int pid, char *process)
 
     new->pid = pid;
 
-    strcpy(new->process, process);
+    strncpy(new->process, process, sizeof(new->process) - 1);
+    new->process[sizeof(new->process) - 1] = '\0';
+
+    new->stopped = 1;
 
     new->link = *head;
 
@@ -70,10 +74,24 @@ void special_fun(char *command)
     {
         while(temp != NULL)
         {
-            printf("[%d] %s Stopped\n",
-                   temp->pid, temp->process);
+            Node *next = temp->link;
+            int ret = waitpid(temp->pid, &status, WNOHANG);
+            if(ret > 0 || ret == -1)
+            {
+                delete_node(temp->pid);
+            }
+            else if(temp->stopped)
+            {
+                printf(ANSI_COLOR_YELLOW "[%d] %s Stopped\n" ANSI_COLOR_RESET,
+                       temp->pid, temp->process);
+            }
+            else
+            {
+                printf(ANSI_COLOR_CYAN "[%d] %s Running\n" ANSI_COLOR_RESET,
+                       temp->pid, temp->process);
+            }
 
-            temp = temp->link;
+            temp = next;
         }
     }
 
@@ -81,21 +99,31 @@ void special_fun(char *command)
     {
         if(head == NULL)
         {
-            printf("No stopped processes\n");
+            printf(ANSI_COLOR_RED "No stopped processes\n" ANSI_COLOR_RESET);
             return;
         }
 
         int child_pid = head->pid;
 
-        kill(child_pid, SIGCONT);
+        if(kill(child_pid, SIGCONT) == -1)
+        {
+            perror("fg");
+            delete_node(child_pid);
+            return;
+        }
 
+        head->stopped = 0;
         pid = child_pid;
 
-        waitpid(child_pid, &status, WUNTRACED);
-
-        if(WIFSTOPPED(status))
+        if(waitpid(child_pid, &status, WUNTRACED) == -1)
         {
-            printf("\nProcess stopped again\n");
+            perror("waitpid");
+            delete_node(child_pid);
+        }
+        else if(WIFSTOPPED(status))
+        {
+            head->stopped = 1;
+            printf(ANSI_COLOR_YELLOW "\nProcess stopped again\n" ANSI_COLOR_RESET);
         }
         else
         {
@@ -107,19 +135,28 @@ void special_fun(char *command)
 
     else if(strcmp(command, "bg") == 0)
     {
-        if(head == NULL)
+        while(temp != NULL && !temp->stopped)
         {
-            printf("No stopped processes\n");
+            temp = temp->link;
+        }
+
+        if(temp == NULL)
+        {
+            printf(ANSI_COLOR_RED "No stopped processes\n" ANSI_COLOR_RESET);
             return;
         }
 
-        int child_pid = head->pid;
+        int child_pid = temp->pid;
 
-        kill(child_pid, SIGCONT);
+        if(kill(child_pid, SIGCONT) == -1)
+        {
+            perror("bg");
+            delete_node(child_pid);
+            return;
+        }
 
-        printf("[%d] %s &\n",
-               child_pid, head->process);
-
-        delete_node(child_pid);
+        temp->stopped = 0;
+        printf(ANSI_COLOR_CYAN "[%d] %s &\n" ANSI_COLOR_RESET,
+               child_pid, temp->process);
     }
 }

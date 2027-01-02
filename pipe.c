@@ -14,7 +14,7 @@ void execute_n_pipe(char *argv[])
 
     if(argc == 0)
     {
-        printf("Error: No command\n");
+        printf(ANSI_COLOR_RED "Error: No command\n" ANSI_COLOR_RESET);
         return;
     }
 
@@ -24,13 +24,13 @@ void execute_n_pipe(char *argv[])
         {
             if(i == start)
             {
-                printf("Error: Empty command\n");
+                printf(ANSI_COLOR_RED "Error: Empty command\n" ANSI_COLOR_RESET);
                 return;
             }
 
             if(cmd >= 20)
             {
-                printf("Error: Too many commands\n");
+                printf(ANSI_COLOR_RED "Error: Too many commands\n" ANSI_COLOR_RESET);
                 return;
             }
 
@@ -42,17 +42,19 @@ void execute_n_pipe(char *argv[])
 
     if(start == argc)
     {
-        printf("Error: Empty command\n");
+        printf(ANSI_COLOR_RED "Error: Empty command\n" ANSI_COLOR_RESET);
         return;
     }
 
     if(cmd >= 20)
     {
-        printf("Error: Too many commands\n");
+        printf(ANSI_COLOR_RED "Error: Too many commands\n" ANSI_COLOR_RESET);
         return;
     }
 
     arr[cmd++] = start;
+
+    int started = 0;
 
     for(int i = 0; i < cmd; i++)
     {
@@ -63,7 +65,7 @@ void execute_n_pipe(char *argv[])
             if(pipe(pfd) == -1)
             {
                 perror("pipe");
-                return;
+                break;
             }
         }
 
@@ -72,7 +74,12 @@ void execute_n_pipe(char *argv[])
         if(pid < 0)
         {
             perror("fork");
-            return;
+            if(i < cmd - 1)
+            {
+                close(pfd[0]);
+                close(pfd[1]);
+            }
+            break;
         }
 
         if(pid == 0)
@@ -84,6 +91,7 @@ void execute_n_pipe(char *argv[])
                 if(dup2(pfd[1], STDOUT_FILENO) == -1)
                 {
                     perror("dup2");
+                    close(pfd[1]);
                     _exit(1);
                 }
 
@@ -97,6 +105,7 @@ void execute_n_pipe(char *argv[])
         }
         else
         {
+            started++;
             if(i < cmd - 1)
             {
                 close(pfd[1]);
@@ -105,7 +114,7 @@ void execute_n_pipe(char *argv[])
                 {
                     perror("dup2");
                     close(pfd[0]);
-                    return;
+                    break;
                 }
 
                 close(pfd[0]);
@@ -113,7 +122,7 @@ void execute_n_pipe(char *argv[])
         }
     }
 
-    for(int i = 0; i < cmd; i++)
+    for(int i = 0; i < started; i++)
     {
         wait(NULL);
     }
